@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberSec Control Center</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px 30px;
+            border-bottom: 2px solid #00d4ff;
+        }
+        .header h1 {
+            color: #00d4ff;
+            font-size: 2em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .container {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+        }
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        .status-indicator.running {
+            background: rgba(81, 207, 102, 0.2);
+            color: #51cf66;
+            border: 1px solid #51cf66;
+        }
+        .status-indicator.stopped {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+            border: 1px solid #ff6b6b;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        .btn-primary {
+            background: #00d4ff;
+            color: #0a0a0f;
+        }
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-success {
+            background: #51cf66;
+            color: #0a0a0f;
+        }
+        .btn-warning {
+            background: #ffd43b;
+            color: #0a0a0f;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #888;
+            font-size: 0.9em;
+        }
+        .control-group input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: #e0e0e0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .stat-label {
+            color: #888;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+        .stat-card.success .stat-value { color: #51cf66; }
+        .stat-card.warning .stat-value { color: #ffd43b; }
+        .stat-card.danger .stat-value { color: #ff6b6b; }
+        
+        .gauge-container {
+            margin-top: 15px;
+        }
+        .gauge {
+            height: 25px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .gauge-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #51cf66 0%, #ffd43b 50%, #ff6b6b 100%);
+            transition: width 0.3s;
+        }
+        
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-family: 'Consolas', monospace;
+            font-size: 0.85em;
+        }
+        .log-entry .time {
+            color: #666;
+        }
+        .log-entry.success { color: #51cf66; }
+        .log-entry.error { color: #ff6b6b; }
+        .log-entry.warning { color: #ffd43b; }
+        .log-entry.info { color: #888; }
+        
+        .ip-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+        .ip-table th, .ip-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .ip-table th {
+            color: #00d4ff;
+        }
+        .blocked { color: #ff6b6b; font-weight: bold; }
+        
+        .quick-links {
+            margin-top: 20px;
+        }
+        .quick-links a {
+            display: block;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #00d4ff;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            transition: all 0.3s;
+        }
+        .quick-links a:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+        
+        .middle-section {
+            display: grid;
+            gap: 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        
+        .section-title {
+            color: #fff;
+            font-size: 1em;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 CyberSec Control Center</h1>
+    </div>
+    
+    <div class="container">
+        <!-- LEFT PANEL: Controls -->
+        <div class="left-panel">
+            <div class="panel">
+                <h2>🖥️ Server Control</h2>
+                <div id="server-status" class="status-indicator stopped">
+                    <span class="dot">⭕</span> Server Stopped
+                </div>
+                <button id="btn-start-server" class="btn btn-success" onclick="startServer()">
+                    ▶️ Start Server
+                </button>
+                <button id="btn-stop-server" class="btn btn-danger" onclick="stopServer()" disabled>
+                    ⏹️ Stop Server
+                </button>
+                
+                <div class="quick-links">
+                    <a href="http://localhost:761" target="_blank" id="link-server" style="opacity: 0.5; pointer-events: none;">
+                        🌐 Open Server Dashboard
+                    </a>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>⚔️ Attack Control</h2>
+                <div id="attack-status" class="status-indicator stopped">
+                    <span class="dot">⭕</span> Attack Idle
+                </div>
+                
+                <div class="control-group">
+                    <label>Threads</label>
+                    <input type="number" id="threads" value="20" min="1" max="200">
+                </div>
+                <div class="control-group">
+                    <label>Requests per Thread</label>
+                    <input type="number" id="requests" value="50" min="1" max="1000">
+                </div>
+                
+                <button id="btn-start-attack" class="btn btn-danger" onclick="startAttack()">
+                    🚀 Launch Attack
+                </button>
+                <button id="btn-stop-attack" class="btn btn-warning" onclick="stopAttack()" disabled>
+                    🛑 Stop Attack
+                </button>
+            </div>
+            
+            <div class="panel">
+                <h2>🛡️ Defense Control</h2>
+                <div id="defense-status" class="status-indicator stopped">
+                    Defense: OFF
+                </div>
+                <button class="btn btn-primary" onclick="toggleDefense()">
+                    🔄 Toggle Defense
+                </button>
+                <button class="btn" onclick="resetStats()" style="background: #444; color: #fff;">
+                    🔄 Reset Stats
+                </button>
+            </div>
+        </div>
+        
+        <!-- MIDDLE PANEL: Stats -->
+        <div class="middle-section">
+            <div class="panel">
+                <h2>📊 Server Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="server-total">0</div>
+                        <div class="stat-label">Total Requests</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="server-rps">0</div>
+                        <div class="stat-label">Requests/sec</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-value" id="server-blocked">0</div>
+                        <div class="stat-label">Blocked</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-value" id="server-ips">0</div>
+                        <div class="stat-label">Unique IPs</div>
+                    </div>
+                </div>
+                
+                <div class="gauge-container">
+                    <div class="section-title">Traffic Load</div>
+                    <div class="gauge">
+                        <div class="gauge-fill" id="traffic-gauge" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <div class="section-title">Top IPs</div>
+                    <table class="ip-table">
+                        <thead>
+                            <tr>
+                                <th>IP</th>
+                                <th>Count</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ip-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>⚔️ Attack Statistics (Client-Side)</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="attack-sent">0</div>
+                        <div class="stat-label">Requests Sent</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-value" id="attack-success">0</div>
+                        <div class="stat-label">Success (200)</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-value" id="attack-blocked">0</div>
+                        <div class="stat-label">Blocked (429)</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-value" id="attack-failed">0</div>
+                        <div class="stat-label">Failed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- RIGHT PANEL: Logs -->
+        <div class="right-panel">
+            <div class="panel" style="height: calc(100vh - 140px);">
+                <h2>📝 Event Log</h2>
+                <div id="log-container" class="log-container">
+                    <div class="log-entry info">
+                        <span class="time">--:--:--</span> Control Center ready
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Calls
+        async function startServer() {
+            updateBtn('btn-start-server', true);
+            addLog('Starting server...', 'info');
+            
+            try {
+                const resp = await fetch('/api/start-server', { method: 'POST' });
+                const data = await resp.json();
+                
+                if (resp.ok) {
+                    addLog('Server started successfully', 'success');
+                    updateServerStatus(true);
+                    // Enable dashboard link
+                    document.getElementById('link-server').style.opacity = '1';
+                    document.getElementById('link-server').style.pointerEvents = 'auto';
+                } else {
+                    addLog('Failed: ' + data.error, 'error');
+                }
+            } catch (e) {
+                addLog('Error: ' + e.message, 'error');
+            }
+            
+            updateBtn('btn-start-server', false);
+        }
+        
+        async function stopServer() {
+            updateBtn('btn-stop-server', true);
+            addLog('Stopping server...', 'info');
+            
+            try {
+                await fetch('/api/stop-server', { method: 'POST' });
+                addLog('Server stopped', 'info');
+                updateServerStatus(false);
+                // Disable dashboard link
+                document.getElementById('link-server').style.opacity = '0.5';
+                document.getElementById('link-server').style.pointerEvents = 'none';
+            } catch (e) {
+                addLog('Error: ' + e.message, 'error');
+            }
+            
+            updateBtn('btn-stop-server', false);
+        }
+        
+        async function startAttack() {
+            const threads = parseInt(document.getElementById('threads').value);
+            const requests = parseInt(document.getElementById('requests').value);
+            
+            updateBtn('btn-start-attack', true);
+            addLog(`Launching attack: ${threads} threads, ${requests} req each`, 'warning');
+            
+            try {
+                const resp = await fetch('/api/start-attack', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ threads, requests })
+                });
+                
+                if (resp.ok) {
+                    addLog('Attack launched!', 'warning');
+                    updateAttackStatus(true);
+                } else {
+                    const data = await resp.json();
+                    addLog('Failed: ' + data.error, 'error');
+                }
+            } catch (e) {
+                addLog('Error: ' + e.message, 'error');
+            }
+            
+            updateBtn('btn-start-attack', false);
+        }
+        
+        async function stopAttack() {
+            updateBtn('btn-stop-attack', true);
+            
+            try {
+                await fetch('/api/stop-attack', { method: 'POST' });
+                addLog('Attack stopped', 'info');
+                updateAttackStatus(false);
+            } catch (e) {
+                addLog('Error: ' + e.message, 'error');
+            }
+            
+            updateBtn('btn-stop-attack', false);
+        }
+        
+        async function toggleDefense() {
+            try {
+                const resp = await fetch('/api/toggle-defense', { method: 'POST' });
+                const data = await resp.json();
+                
+                const statusEl = document.getElementById('defense-status');
+                if (data.defense_enabled) {
+                    statusEl.className = 'status-indicator running';
+                    statusEl.innerHTML = '<span class="dot">🛡️</span> Defense: ON';
+                    addLog('Defense enabled', 'success');
+                } else {
+                    statusEl.className = 'status-indicator stopped';
+                    statusEl.innerHTML = '<span class="dot">⚠️</span> Defense: OFF';
+                    addLog('Defense disabled', 'warning');
+                }
+            } catch (e) {
+                addLog('Error toggling defense: ' + e.message, 'error');
+            }
+        }
+        
+        async function resetStats() {
+            try {
+                await fetch('/api/reset-stats', { method: 'POST' });
+                addLog('Stats reset', 'info');
+            } catch (e) {
+                addLog('Error resetting stats: ' + e.message, 'error');
+            }
+        }
+        
+        // UI Updates
+        function updateServerStatus(running) {
+            const statusEl = document.getElementById('server-status');
+            const startBtn = document.getElementById('btn-start-server');
+            const stopBtn = document.getElementById('btn-stop-server');
+            
+            if (running) {
+                statusEl.className = 'status-indicator running';
+                statusEl.innerHTML = '<span class="dot">🟢</span> Server Running';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                statusEl.className = 'status-indicator stopped';
+                statusEl.innerHTML = '<span class="dot">⭕</span> Server Stopped';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+        
+        function updateAttackStatus(running) {
+            const statusEl = document.getElementById('attack-status');
+            const startBtn = document.getElementById('btn-start-attack');
+            const stopBtn = document.getElementById('btn-stop-attack');
+            
+            if (running) {
+                statusEl.className = 'status-indicator running';
+                statusEl.innerHTML = '<span class="dot">🔴</span> Attack Running';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                statusEl.className = 'status-indicator stopped';
+                statusEl.innerHTML = '<span class="dot">⭕</span> Attack Idle';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+        
+        function updateBtn(id, loading) {
+            const btn = document.getElementById(id);
+            if (loading) {
+                btn.disabled = true;
+                btn.dataset.originalText = btn.innerText;
+                btn.innerText = '⏳ Working...';
+            } else {
+                btn.disabled = false;
+                if (btn.dataset.originalText) {
+                    btn.innerText = btn.dataset.originalText;
+                }
+            }
+        }
+        
+        function addLog(message, level = 'info') {
+            const container = document.getElementById('log-container');
+            const time = new Date().toLocaleTimeString();
+            
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${level}`;
+            entry.innerHTML = `<span class="time">${time}</span> ${message}`;
+            
+            container.insertBefore(entry, container.firstChild);
+            
+            // Keep only last 50 entries
+            while (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+        
+        // Status Polling
+        async function updateStatus() {
+            try {
+                const resp = await fetch('/api/status');
+                const data = await resp.json();
+                
+                // Update server stats
+                if (data.server_data) {
+                    document.getElementById('server-total').textContent = data.server_data.total_requests.toLocaleString();
+                    document.getElementById('server-rps').textContent = data.server_data.requests_per_second.toLocaleString();
+                    document.getElementById('server-blocked').textContent = data.server_data.blocked_requests.toLocaleString();
+                    document.getElementById('server-ips').textContent = data.server_data.unique_ips.toLocaleString();
+                    
+                    // Traffic gauge
+                    const rps = data.server_data.requests_per_second;
+                    const maxRPS = 500;
+                    const pct = Math.min((rps / maxRPS) * 100, 100);
+                    document.getElementById('traffic-gauge').style.width = pct + '%';
+                    
+                    // IP table
+                    const tbody = document.getElementById('ip-table-body');
+                    tbody.innerHTML = '';
+                    data.server_data.top_ips.forEach(([ip, count, blocked]) => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${ip}</td>
+                            <td>${count}</td>
+                            <td class="${blocked ? 'blocked' : ''}">${blocked ? '🚫 BLOCKED' : '✅ OK'}</td>
+                        `;
+                    });
+                    
+                    // Defense status
+                    const defenseEl = document.getElementById('defense-status');
+                    if (data.server_data.defense_enabled) {
+                        defenseEl.className = 'status-indicator running';
+                        defenseEl.innerHTML = '<span class="dot">🛡️</span> Defense: ON';
+                    } else {
+                        defenseEl.className = 'status-indicator stopped';
+                        defenseEl.innerHTML = '<span class="dot">⚠️</span> Defense: OFF';
+                    }
+                }
+                
+                // Update attack stats
+                document.getElementById('attack-sent').textContent = data.attack_stats.sent.toLocaleString();
+                document.getElementById('attack-success').textContent = data.attack_stats.success.toLocaleString();
+                document.getElementById('attack-blocked').textContent = data.attack_stats.blocked.toLocaleString();
+                document.getElementById('attack-failed').textContent = data.attack_stats.failed.toLocaleString();
+                
+                // Update status indicators
+                updateServerStatus(data.server_running);
+                if (data.attack_running) {
+                    updateAttackStatus(true);
+                }
+                
+            } catch (e) {
+                // Silent fail - server might be down
+            }
+        }
+        
+        // Poll every second
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+</html>
